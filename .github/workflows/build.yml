@@ -37,6 +37,38 @@ jobs:
           test -f baritone-src/gradlew
           test -f baritone-src/gradle/wrapper/gradle-wrapper.properties
 
+      - name: Patch Minecraft 1.21.11 API changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("baritone-src/src/main/java/baritone/process/BuilderProcess.java")
+          s = p.read_text()
+          replacements = [
+              ("""        String levelName;
+                  try {
+                      levelName = ctx.world().getLevelData().getLevelName();
+                  } catch (Throwable ignored) {
+                      levelName = "unknown-world";
+                  }
+          """, ""),
+              ("ctx.world().dimension().location()", "ctx.world().dimension().toString()"),
+              ("net.minecraft.resources.ResourceLocation.parse(values[3])", "net.minecraft.resources.Identifier.parse(values[3])"),
+              ("ctx.world().getMinBuildHeight()", "ctx.world().getMinY()"),
+              ("isRedstoneSensitiveAt(source.offset(dx, dy, dz), bcc)", "isRedstoneSensitiveAt(new BetterBlockPos(source.x + dx, source.y + dy, source.z + dz), bcc)"),
+              ("Vec3.atLowerCornerOf(face.getNormal())", "new Vec3(face.getStepX(), face.getStepY(), face.getStepZ())"),
+          ]
+          for old, new in replacements:
+              if old not in s:
+                  raise SystemExit("Expected source fragment not found; refusing unsafe patch: " + old[:100])
+              s = s.replace(old, new)
+          s = s.replace('return serverIdentity + "|" + ctx.world().dimension().toString() + "|" + levelName;',
+                        'return serverIdentity + "|" + ctx.world().dimension().toString();')
+          p.write_text(s)
+          PY
+          grep -nE 'getLevelName|dimension\(\)\.location|ResourceLocation|getMinBuildHeight|face\.getNormal|source\.offset\(dx' baritone-src/src/main/java/baritone/process/BuilderProcess.java && exit 1 || true
+
       - name: Build project
         working-directory: baritone-src
         run: |
