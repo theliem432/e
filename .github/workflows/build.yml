@@ -56,6 +56,7 @@ jobs:
               ("ctx.world().dimension().location()", "ctx.world().dimension().toString()"),
               ("net.minecraft.resources.ResourceLocation.parse(values[3])", "net.minecraft.resources.Identifier.parse(values[3])"),
               ("ctx.world().getMinBuildHeight()", "ctx.world().getMinY()"),
+              ("BuiltInRegistries.BLOCK.get(", "BuiltInRegistries.BLOCK.getValue("),
               ("isRedstoneSensitiveAt(source.offset(dx, dy, dz), bcc)", "isRedstoneSensitiveAt(new BetterBlockPos(source.x + dx, source.y + dy, source.z + dz), bcc)"),
               ("Vec3.atLowerCornerOf(face.getNormal())", "new Vec3(face.getStepX(), face.getStepY(), face.getStepZ())"),
           ]
